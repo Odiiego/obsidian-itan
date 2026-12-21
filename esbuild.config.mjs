@@ -14,6 +14,7 @@ const context = await esbuild.context({
 	banner: {
 		js: banner,
 	},
+	jsx: 'automatic',
 	entryPoints: ['src/main.ts'],
 	bundle: true,
 	external: [

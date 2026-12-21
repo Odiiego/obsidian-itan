@@ -1,8 +1,227 @@
-/*
+.vg-raiz {
+	max-width: 34rem;
+	margin: 0 auto;
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-4-2);
+	font-size: var(--font-ui-small);
+}
 
-This CSS file will be included with your plugin, and
-available in the app when your plugin is enabled.
+/* título grande, no estilo do título nativo */
+.vg-titulo,
+.vg-raiz .vg-titulo-input {
+	font-family: var(--inline-title-font, var(--font-text));
+	font-size: var(--inline-title-size, 2em);
+	font-weight: var(--inline-title-weight, 700);
+	line-height: var(--inline-title-line-height, 1.2);
+	color: var(--inline-title-color, var(--text-normal));
+}
+.vg-titulo {
+	margin: 0 0 var(--size-4-1);
+	cursor: text;
+	word-break: break-word;
+	outline: none;
+}
+.vg-raiz .vg-titulo-input,
+.vg-raiz .vg-titulo-input:hover,
+.vg-raiz .vg-titulo-input:focus,
+.vg-raiz .vg-titulo-input:focus-visible {
+	width: 100%;
+	height: auto;
+	margin: 0 0 var(--size-4-1);
+	padding: 0;
+	border: none;
+	border-radius: 0;
+	background: transparent;
+	box-shadow: none;
+	outline: none;
+}
 
-If your plugin does not need CSS, delete this file.
+/* total */
+.vg-total {
+	position: sticky;
+	top: 0;
+	z-index: 1;
+	display: flex;
+	justify-content: space-between;
+	align-items: baseline;
+	padding: var(--size-4-1) var(--size-4-2);
+	background: var(--background-secondary);
+	border-radius: var(--radius-m);
+}
+.vg-total-rotulo {
+	color: var(--text-muted);
+}
+.vg-total-valor {
+	font-size: var(--font-ui-medium);
+	font-weight: var(--font-bold);
+	font-variant-numeric: tabular-nums;
+}
 
-*/
+.vg-vazio {
+	color: var(--text-muted);
+	padding: var(--size-4-2);
+}
+
+/* formulários compactos */
+.vg-form {
+	display: flex;
+	gap: var(--size-4-1);
+	align-items: center;
+}
+.vg-form input {
+	height: 24px;
+	padding: 0 var(--size-4-2);
+	font-size: var(--font-ui-small);
+}
+.vg-form button {
+	height: 24px;
+	padding: 0 var(--size-4-3);
+	font-size: var(--font-ui-small);
+	flex: none;
+}
+.vg-form-marca {
+	margin: var(--size-4-1) 0 var(--size-4-1) 0;
+}
+.vg-marcas + .vg-form-marca {
+	margin-left: var(--size-4-5);
+}
+.vg-input-qtd {
+	width: 8ch;
+	flex: none;
+}
+.vg-input-preco {
+	width: 8ch;
+	flex: none;
+}
+.vg-input-nome {
+	flex: 1;
+	min-width: 0;
+}
+.vg-form > .vg-input-qtd:first-child {
+	width: 5ch;
+}
+
+/* lista */
+.vg-lista,
+.vg-marcas {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+.vg-produto {
+	padding: var(--size-4-1) 0;
+	border-bottom: 1px solid var(--background-modifier-border);
+}
+.vg-cabecalho {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: var(--size-4-2);
+}
+.vg-linha-produto,
+.vg-linha-marca {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+}
+.vg-linha-produto {
+	font-weight: var(--font-semibold);
+	flex: 1;
+	min-width: 0;
+}
+.vg-texto {
+	display: flex;
+	align-items: baseline;
+	gap: var(--size-4-2);
+	flex: 1;
+	min-width: 0;
+	user-select: none;
+	cursor: default;
+}
+.vg-texto-marca {
+	justify-content: space-between;
+}
+.vg-qtd {
+	color: var(--text-muted);
+	min-width: 2ch;
+}
+.vg-nome {
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.vg-detalhe {
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+	white-space: nowrap;
+}
+
+.vg-acoes {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-1);
+	flex: none;
+}
+.vg-botao-marca {
+	flex: none;
+	height: 22px;
+	padding: 0 var(--size-4-2);
+	font-size: var(--font-ui-smaller);
+}
+
+/* excluir: aparece ao passar o mouse */
+.vg-excluir {
+	flex: none;
+	height: 20px;
+	padding: 0 var(--size-4-2);
+	background: transparent;
+	box-shadow: none;
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+	opacity: 0;
+	transition: opacity 0.1s;
+}
+.vg-excluir:hover {
+	color: var(--text-error);
+	background: transparent;
+}
+.vg-cabecalho:hover .vg-excluir,
+.vg-linha-marca:hover .vg-excluir,
+.vg-excluir:focus-visible,
+.vg-excluir-armado {
+	opacity: 1;
+}
+.vg-excluir-armado {
+	color: var(--text-on-accent);
+	background: var(--text-error);
+}
+.vg-excluir-armado:hover {
+	color: var(--text-on-accent);
+	background: var(--text-error);
+}
+@media (hover: none) {
+	.vg-excluir {
+		opacity: 1;
+	}
+}
+
+.vg-marcas {
+	margin-left: var(--size-4-5);
+}
+.vg-marca {
+	padding: 2px 0;
+}
+.vg-indicadores {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--size-4-2);
+	margin-left: var(--size-4-5);
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+}
+.vg-selo {
+	color: var(--text-on-accent);
+	background: var(--interactive-accent);
+	border-radius: var(--radius-s);
+	padding: 0 var(--size-4-1);
+}

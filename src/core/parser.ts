@@ -37,6 +37,7 @@ function lerMarca(
 		linha,
 		nome,
 		qtd: avaliarQuantidade(campos.qtd),
+		qtdTexto: campos.qtd,
 		preco,
 		selecionado,
 	};
@@ -62,6 +63,7 @@ export function parseLista(conteudo: string): Produto[] {
 				linha: i,
 				nome: q?.[2] ?? resto,
 				qtd: q?.[1] ? avaliarQuantidade(q[1]) : 1,
+				qtdTexto: q?.[1] ?? '1',
 				selecionado,
 				marcas: [],
 			};
