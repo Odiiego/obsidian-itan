@@ -52,7 +52,7 @@ export class ComprasView extends ItemView {
 					.map((p) => ({ caminho: p, nome: nomeDoCaminho(p) }))}
 				onRenomear={(nome) => void this.plugin.renomear(nome)}
 				onSelecionar={(c) => void this.plugin.selecionar(c)}
-				onNova={() => void this.plugin.criarLista()}
+				onNova={(layout) => void this.plugin.criarLista(layout)}
 			/>,
 		);
 	}

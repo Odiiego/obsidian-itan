@@ -1,6 +1,7 @@
 import { Notice, normalizePath, Plugin, TFile } from 'obsidian';
 import { nomeDeArquivo } from './core/nomes';
 import { ComprasView, VIEW_TYPE } from './obsidian/ComprasView';
+import { conteudoInicial, type Layout } from './core/layout';
 
 const PASTA = 'Listas de compras';
 const CAMINHO_ANTIGO = 'Lista de compras.md';
@@ -16,6 +17,14 @@ export default class ValeGranaPlugin extends Plugin {
 		} else if (this.app.vault.getAbstractFileByPath(CAMINHO_ANTIGO)) {
 			this.caminho = CAMINHO_ANTIGO;
 		}
+
+		this.addCommand({
+			id: 'nova-lista-links',
+			name: 'Nova lista de links',
+			callback: () => {
+				void this.criarLista('links').then(() => this.abrirView());
+			},
+		});
 
 		this.registerView(VIEW_TYPE, (leaf) => new ComprasView(leaf, this));
 
@@ -101,17 +110,18 @@ export default class ValeGranaPlugin extends Plugin {
 		this.atualizarViews();
 	}
 
-	async criarLista() {
+	async criarLista(layout: Layout = 'compras') {
 		await this.garantirPasta();
+		const base = layout === 'links' ? 'Novos links' : 'Nova lista';
 		let n = 1;
 		let caminho: string;
 		do {
-			const nome = n === 1 ? 'Nova lista' : `Nova lista ${n}`;
+			const nome = n === 1 ? base : `${base} ${n}`;
 			caminho = normalizePath(`${PASTA}/${nome}.md`);
 			n++;
 		} while (this.app.vault.getAbstractFileByPath(caminho));
 
-		await this.app.vault.create(caminho, '');
+		await this.app.vault.create(caminho, conteudoInicial(layout));
 		await this.selecionar(caminho);
 	}
 

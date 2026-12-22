@@ -1,4 +1,7 @@
 import { TFile, type App as ObsidianApp } from 'obsidian';
+import { lerLayout, type Layout } from '../core/layout';
+import { BotaoExcluir } from './BotaoExcluir';
+import { ListaLinks } from './ListaLinks';
 import {
 	Fragment,
 	useEffect,
@@ -81,13 +84,20 @@ interface ListaInfo {
 	nome: string;
 }
 
+interface SeletorProps {
+	listas: ListaInfo[];
+	atual: string;
+	onSelecionar: (caminho: string) => void;
+	onNova: (layout: Layout) => void;
+}
+
 interface Props {
 	app: ObsidianApp;
 	caminho: string;
 	listas: ListaInfo[];
 	onRenomear: (nome: string) => void;
 	onSelecionar: (caminho: string) => void;
-	onNova: () => void;
+	onNova: (layout: Layout) => void;
 }
 
 export function App({
@@ -99,9 +109,13 @@ export function App({
 	onNova,
 }: Props) {
 	const conteudo = useConteudo(app, caminho);
+	const layout: Layout = conteudo === null ? 'compras' : lerLayout(conteudo);
 	const produtos = useMemo(
-		() => (conteudo === null ? [] : parseLista(conteudo)),
-		[conteudo],
+		() =>
+			conteudo === null || layout !== 'compras'
+				? []
+				: parseLista(conteudo),
+		[conteudo, layout],
 	);
 	const total = useMemo(() => totalLista(produtos), [produtos]);
 	const titulo = caminho.split('/').pop()?.replace(/\.md$/, '') ?? caminho;
@@ -123,75 +137,110 @@ export function App({
 			{conteudo === null ? (
 				<div className="vg-vazio">Carregando a lista…</div>
 			) : (
-				// a key reinicia o estado dos itens ao trocar de lista
 				<Fragment key={caminho}>
 					<TituloLista titulo={titulo} onSalvar={onRenomear} />
 
-					<div className="vg-total">
-						<span className="vg-total-rotulo">Total</span>
-						<span className="vg-total-valor">
-							{moeda.format(total)}
-						</span>
-					</div>
+					{layout === 'links' ? (
+						<ListaLinks conteudo={conteudo} editar={editar} />
+					) : (
+						<>
+							<div className="vg-total">
+								<span className="vg-total-rotulo">Total</span>
+								<span className="vg-total-valor">
+									{moeda.format(total)}
+								</span>
+							</div>
 
-					<FormProduto
-						onEnviar={(qtd, nome) =>
-							editar((t) => adicionarProduto(t, qtd, nome))
-						}
-					/>
-
-					{produtos.length === 0 && (
-						<div className="vg-vazio">
-							Sua lista está vazia. Adicione o primeiro item
-							acima.
-						</div>
-					)}
-
-					<ul className="vg-lista">
-						{produtos.map((produto) => (
-							<ItemProduto
-								key={produto.linha}
-								produto={produto}
-								onProduto={(marcado) =>
+							<FormProduto
+								onEnviar={(qtd, nome) =>
 									editar((t) =>
-										alternarProduto(t, produto, marcado),
+										adicionarProduto(t, qtd, nome),
 									)
 								}
-								onMarca={(linha) =>
-									editar((t) =>
-										escolherMarca(t, produto, linha),
-									)
-								}
-								onAdicionarMarca={(nome, qtd, preco) =>
-									editar((t) =>
-										adicionarMarca(
-											t,
-											produto,
+							/>
+
+							{produtos.length === 0 && (
+								<div className="vg-vazio">
+									Sua lista está vazia. Adicione o primeiro
+									item acima.
+								</div>
+							)}
+
+							<ul className="vg-lista">
+								{produtos.map((produto) => (
+									<ItemProduto
+										key={produto.linha}
+										produto={produto}
+										onProduto={(marcado) =>
+											editar((t) =>
+												alternarProduto(
+													t,
+													produto,
+													marcado,
+												),
+											)
+										}
+										onMarca={(linha) =>
+											editar((t) =>
+												escolherMarca(
+													t,
+													produto,
+													linha,
+												),
+											)
+										}
+										onAdicionarMarca={(nome, qtd, preco) =>
+											editar((t) =>
+												adicionarMarca(
+													t,
+													produto,
+													nome,
+													qtd,
+													preco,
+												),
+											)
+										}
+										onEditarProduto={(qtd, nome) =>
+											editar((t) =>
+												editarProduto(
+													t,
+													produto,
+													qtd,
+													nome,
+												),
+											)
+										}
+										onExcluirProduto={() =>
+											editar((t) =>
+												removerProduto(t, produto),
+											)
+										}
+										onEditarMarca={(
+											marca,
 											nome,
 											qtd,
 											preco,
-										),
-									)
-								}
-								onEditarProduto={(qtd, nome) =>
-									editar((t) =>
-										editarProduto(t, produto, qtd, nome),
-									)
-								}
-								onExcluirProduto={() =>
-									editar((t) => removerProduto(t, produto))
-								}
-								onEditarMarca={(marca, nome, qtd, preco) =>
-									editar((t) =>
-										editarMarca(t, marca, nome, qtd, preco),
-									)
-								}
-								onExcluirMarca={(marca) =>
-									editar((t) => removerMarca(t, marca))
-								}
-							/>
-						))}
-					</ul>
+										) =>
+											editar((t) =>
+												editarMarca(
+													t,
+													marca,
+													nome,
+													qtd,
+													preco,
+												),
+											)
+										}
+										onExcluirMarca={(marca) =>
+											editar((t) =>
+												removerMarca(t, marca),
+											)
+										}
+									/>
+								))}
+							</ul>
+						</>
+					)}
 				</Fragment>
 			)}
 		</div>
@@ -202,7 +251,7 @@ interface SeletorProps {
 	listas: ListaInfo[];
 	atual: string;
 	onSelecionar: (caminho: string) => void;
-	onNova: () => void;
+	onNova: (layout: Layout) => void;
 }
 
 function SeletorListas({ listas, atual, onSelecionar, onNova }: SeletorProps) {
@@ -224,10 +273,17 @@ function SeletorListas({ listas, atual, onSelecionar, onNova }: SeletorProps) {
 			</select>
 			<button
 				className="vg-botao-nova"
-				onClick={onNova}
-				title="Criar uma nova lista"
+				onClick={() => onNova('compras')}
+				title="Nova lista de compras (produtos e marcas)"
 			>
-				+ Nova
+				+ Compras
+			</button>
+			<button
+				className="vg-botao-nova"
+				onClick={() => onNova('links')}
+				title="Nova lista de links salvos"
+			>
+				+ Links
 			</button>
 		</div>
 	);
@@ -425,24 +481,6 @@ function FormMarca({ inicial, onEnviar, onCancelar }: FormMarcaProps) {
 				</button>
 			)}
 		</form>
-	);
-}
-
-function BotaoExcluir({ onConfirmar }: { onConfirmar: () => void }) {
-	const [armado, setArmado] = useState(false);
-	return (
-		<button
-			className={armado ? 'vg-excluir vg-excluir-armado' : 'vg-excluir'}
-			title="Excluir"
-			onClick={() => {
-				if (armado) onConfirmar();
-				else setArmado(true);
-			}}
-			onBlur={() => setArmado(false)}
-			onMouseLeave={() => setArmado(false)}
-		>
-			{armado ? 'Excluir?' : '×'}
-		</button>
 	);
 }
 

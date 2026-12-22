@@ -6,7 +6,7 @@ const NOME_E_CAMPOS = /^(.*?)\s*\((.*)\)\s*$/;
 const CAMPO = /(\w+)::\s*(.+?)(?=\s*,\s*\w+::|\s*$)/g;
 const QTD_INICIAL = /^(\d[\d.,*x/+-]*)\s+(.+)$/i;
 
-function lerCampos(texto: string): Record<string, string> {
+export function lerCampos(texto: string): Record<string, string> {
 	const campos: Record<string, string> = {};
 	for (const m of texto.matchAll(CAMPO)) {
 		const chave = m[1];

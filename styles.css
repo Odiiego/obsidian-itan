@@ -243,3 +243,61 @@
 	padding: 0 var(--size-4-3);
 	font-size: var(--font-ui-small);
 }
+
+.vg-form-link {
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-4-1);
+	padding: var(--size-4-1) 0;
+}
+.vg-aviso {
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+	padding: 0 var(--size-4-2);
+}
+.vg-opcao {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-1);
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+}
+.vg-link-titulo {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.vg-site {
+	color: var(--text-faint);
+	font-size: var(--font-ui-smaller);
+	white-space: nowrap;
+}
+.vg-valor-final {
+	color: var(--text-normal);
+	font-weight: var(--font-semibold);
+}
+
+.vg-editar {
+	flex: none;
+	height: 20px;
+	padding: 0 var(--size-4-2);
+	background: transparent;
+	box-shadow: none;
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+	opacity: 0;
+	transition: opacity 0.1s;
+}
+.vg-editar:hover {
+	color: var(--text-accent);
+	background: transparent;
+}
+.vg-linha-marca:hover .vg-editar,
+.vg-editar:focus-visible {
+	opacity: 1;
+}
+@media (hover: none) {
+	.vg-editar {
+		opacity: 1;
+	}
+}
