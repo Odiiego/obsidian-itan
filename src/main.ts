@@ -2,14 +2,20 @@ import { Notice, normalizePath, Plugin, TFile } from 'obsidian';
 import { nomeDeArquivo } from './core/nomes';
 import { ComprasView, VIEW_TYPE } from './obsidian/ComprasView';
 
-const CAMINHO_PADRAO = 'Lista de compras.md';
+const PASTA = 'Listas de compras';
+const CAMINHO_ANTIGO = 'Lista de compras.md';
+const CAMINHO_PADRAO = `${PASTA}/Lista de compras.md`;
 
 export default class ValeGranaPlugin extends Plugin {
 	caminho = CAMINHO_PADRAO;
 
 	async onload() {
 		const salvo = (await this.loadData()) as { caminho?: string } | null;
-		this.caminho = salvo?.caminho ?? CAMINHO_PADRAO;
+		if (salvo?.caminho) {
+			this.caminho = salvo.caminho;
+		} else if (this.app.vault.getAbstractFileByPath(CAMINHO_ANTIGO)) {
+			this.caminho = CAMINHO_ANTIGO;
+		}
 
 		this.registerView(VIEW_TYPE, (leaf) => new ComprasView(leaf, this));
 
@@ -25,31 +31,88 @@ export default class ValeGranaPlugin extends Plugin {
 			},
 		});
 
-		// acompanha renomeações feitas fora da tela (explorador de arquivos)
-		this.registerEvent(
-			this.app.vault.on('rename', (arquivo, antigo) => {
-				if (antigo !== this.caminho) return;
-				this.caminho = arquivo.path;
-				void this.saveData({ caminho: this.caminho });
-				this.atualizarViews();
-			}),
-		);
+		this.addCommand({
+			id: 'nova-lista',
+			name: 'Nova lista de compras',
+			callback: () => {
+				void this.criarLista().then(() => this.abrirView());
+			},
+		});
 
+		// registrados só depois do layout pronto: antes disso o "create"
+		// dispara uma vez para cada nota do vault
 		this.app.workspace.onLayoutReady(() => {
+			this.registerEvent(
+				this.app.vault.on('rename', (arquivo, antigo) => {
+					if (antigo === this.caminho) {
+						this.caminho = arquivo.path;
+						void this.saveData({ caminho: this.caminho });
+					}
+					this.atualizarViews();
+				}),
+			);
+			this.registerEvent(
+				this.app.vault.on('create', () => this.atualizarViews()),
+			);
+			this.registerEvent(
+				this.app.vault.on('delete', () => this.atualizarViews()),
+			);
 			void this.garantirArquivo();
 		});
 	}
 
-	private async garantirArquivo() {
-		if (!this.app.vault.getAbstractFileByPath(this.caminho)) {
-			await this.app.vault.create(this.caminho, '');
+	private async garantirPasta() {
+		if (!this.app.vault.getAbstractFileByPath(PASTA)) {
+			await this.app.vault.createFolder(PASTA);
 		}
+	}
+
+	private async garantirArquivo() {
+		if (this.app.vault.getAbstractFileByPath(this.caminho)) return;
+		if (this.caminho.startsWith(`${PASTA}/`)) await this.garantirPasta();
+		await this.app.vault.create(this.caminho, '');
 	}
 
 	private atualizarViews() {
 		for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE)) {
 			if (leaf.view instanceof ComprasView) leaf.view.renderizar();
 		}
+	}
+
+	/** Notas da pasta de listas, mais a lista atual se estiver fora dela. */
+	listar(): string[] {
+		const prefixo = `${PASTA}/`;
+		const caminhos = this.app.vault
+			.getMarkdownFiles()
+			.map((f) => f.path)
+			.filter((p) => p.startsWith(prefixo));
+		if (
+			!caminhos.includes(this.caminho) &&
+			this.app.vault.getAbstractFileByPath(this.caminho)
+		) {
+			caminhos.push(this.caminho);
+		}
+		return caminhos.sort((a, b) => a.localeCompare(b, 'pt-BR'));
+	}
+
+	async selecionar(caminho: string) {
+		this.caminho = caminho;
+		await this.saveData({ caminho });
+		this.atualizarViews();
+	}
+
+	async criarLista() {
+		await this.garantirPasta();
+		let n = 1;
+		let caminho: string;
+		do {
+			const nome = n === 1 ? 'Nova lista' : `Nova lista ${n}`;
+			caminho = normalizePath(`${PASTA}/${nome}.md`);
+			n++;
+		} while (this.app.vault.getAbstractFileByPath(caminho));
+
+		await this.app.vault.create(caminho, '');
+		await this.selecionar(caminho);
 	}
 
 	async renomear(nome: string) {

@@ -5,6 +5,9 @@ import { App } from '../ui/App';
 
 export const VIEW_TYPE = 'vale-grana-compras';
 
+const nomeDoCaminho = (p: string) =>
+	p.split('/').pop()?.replace(/\.md$/, '') ?? p;
+
 export class ComprasView extends ItemView {
 	private root: Root | null = null;
 
@@ -44,7 +47,12 @@ export class ComprasView extends ItemView {
 			<App
 				app={this.app}
 				caminho={this.plugin.caminho}
+				listas={this.plugin
+					.listar()
+					.map((p) => ({ caminho: p, nome: nomeDoCaminho(p) }))}
 				onRenomear={(nome) => void this.plugin.renomear(nome)}
+				onSelecionar={(c) => void this.plugin.selecionar(c)}
+				onNova={() => void this.plugin.criarLista()}
 			/>,
 		);
 	}

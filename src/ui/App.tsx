@@ -1,5 +1,6 @@
 import { TFile, type App as ObsidianApp } from 'obsidian';
 import {
+	Fragment,
 	useEffect,
 	useMemo,
 	useRef,
@@ -75,13 +76,28 @@ function useConteudo(app: ObsidianApp, caminho: string): string | null {
 	return conteudo;
 }
 
+interface ListaInfo {
+	caminho: string;
+	nome: string;
+}
+
 interface Props {
 	app: ObsidianApp;
 	caminho: string;
+	listas: ListaInfo[];
 	onRenomear: (nome: string) => void;
+	onSelecionar: (caminho: string) => void;
+	onNova: () => void;
 }
 
-export function App({ app, caminho, onRenomear }: Props) {
+export function App({
+	app,
+	caminho,
+	listas,
+	onRenomear,
+	onSelecionar,
+	onNova,
+}: Props) {
 	const conteudo = useConteudo(app, caminho);
 	const produtos = useMemo(
 		() => (conteudo === null ? [] : parseLista(conteudo)),
@@ -95,64 +111,124 @@ export function App({ app, caminho, onRenomear }: Props) {
 		if (arquivo instanceof TFile) void app.vault.process(arquivo, fn);
 	};
 
-	if (conteudo === null) {
-		return <div className="vg-vazio">Carregando a lista…</div>;
-	}
-
 	return (
 		<div className="vg-raiz">
-			<TituloLista titulo={titulo} onSalvar={onRenomear} />
-
-			<div className="vg-total">
-				<span className="vg-total-rotulo">Total</span>
-				<span className="vg-total-valor">{moeda.format(total)}</span>
-			</div>
-
-			<FormProduto
-				onEnviar={(qtd, nome) =>
-					editar((t) => adicionarProduto(t, qtd, nome))
-				}
+			<SeletorListas
+				listas={listas}
+				atual={caminho}
+				onSelecionar={onSelecionar}
+				onNova={onNova}
 			/>
 
-			{produtos.length === 0 && (
-				<div className="vg-vazio">
-					Sua lista está vazia. Adicione o primeiro item acima.
-				</div>
-			)}
+			{conteudo === null ? (
+				<div className="vg-vazio">Carregando a lista…</div>
+			) : (
+				// a key reinicia o estado dos itens ao trocar de lista
+				<Fragment key={caminho}>
+					<TituloLista titulo={titulo} onSalvar={onRenomear} />
 
-			<ul className="vg-lista">
-				{produtos.map((produto) => (
-					<ItemProduto
-						key={produto.linha}
-						produto={produto}
-						onProduto={(marcado) =>
-							editar((t) => alternarProduto(t, produto, marcado))
-						}
-						onMarca={(linha) =>
-							editar((t) => escolherMarca(t, produto, linha))
-						}
-						onAdicionarMarca={(nome, qtd, preco) =>
-							editar((t) =>
-								adicionarMarca(t, produto, nome, qtd, preco),
-							)
-						}
-						onEditarProduto={(qtd, nome) =>
-							editar((t) => editarProduto(t, produto, qtd, nome))
-						}
-						onExcluirProduto={() =>
-							editar((t) => removerProduto(t, produto))
-						}
-						onEditarMarca={(marca, nome, qtd, preco) =>
-							editar((t) =>
-								editarMarca(t, marca, nome, qtd, preco),
-							)
-						}
-						onExcluirMarca={(marca) =>
-							editar((t) => removerMarca(t, marca))
+					<div className="vg-total">
+						<span className="vg-total-rotulo">Total</span>
+						<span className="vg-total-valor">
+							{moeda.format(total)}
+						</span>
+					</div>
+
+					<FormProduto
+						onEnviar={(qtd, nome) =>
+							editar((t) => adicionarProduto(t, qtd, nome))
 						}
 					/>
+
+					{produtos.length === 0 && (
+						<div className="vg-vazio">
+							Sua lista está vazia. Adicione o primeiro item
+							acima.
+						</div>
+					)}
+
+					<ul className="vg-lista">
+						{produtos.map((produto) => (
+							<ItemProduto
+								key={produto.linha}
+								produto={produto}
+								onProduto={(marcado) =>
+									editar((t) =>
+										alternarProduto(t, produto, marcado),
+									)
+								}
+								onMarca={(linha) =>
+									editar((t) =>
+										escolherMarca(t, produto, linha),
+									)
+								}
+								onAdicionarMarca={(nome, qtd, preco) =>
+									editar((t) =>
+										adicionarMarca(
+											t,
+											produto,
+											nome,
+											qtd,
+											preco,
+										),
+									)
+								}
+								onEditarProduto={(qtd, nome) =>
+									editar((t) =>
+										editarProduto(t, produto, qtd, nome),
+									)
+								}
+								onExcluirProduto={() =>
+									editar((t) => removerProduto(t, produto))
+								}
+								onEditarMarca={(marca, nome, qtd, preco) =>
+									editar((t) =>
+										editarMarca(t, marca, nome, qtd, preco),
+									)
+								}
+								onExcluirMarca={(marca) =>
+									editar((t) => removerMarca(t, marca))
+								}
+							/>
+						))}
+					</ul>
+				</Fragment>
+			)}
+		</div>
+	);
+}
+
+interface SeletorProps {
+	listas: ListaInfo[];
+	atual: string;
+	onSelecionar: (caminho: string) => void;
+	onNova: () => void;
+}
+
+function SeletorListas({ listas, atual, onSelecionar, onNova }: SeletorProps) {
+	return (
+		<div className="vg-seletor">
+			<select
+				className="dropdown vg-seletor-lista"
+				value={atual}
+				onChange={(e) => onSelecionar(e.target.value)}
+			>
+				{!listas.some((l) => l.caminho === atual) && (
+					<option value={atual}>(lista indisponível)</option>
+				)}
+				{listas.map((l) => (
+					<option key={l.caminho} value={l.caminho}>
+						{l.nome}
+					</option>
 				))}
-			</ul>
+			</select>
+			<button
+				className="vg-botao-nova"
+				onClick={onNova}
+				title="Criar uma nova lista"
+			>
+				+ Nova
+			</button>
 		</div>
 	);
 }
