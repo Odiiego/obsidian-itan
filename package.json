@@ -2,6 +2,12 @@
 	"name": "itan",
 	"version": "0.1.0",
 	"description": "Listas que viram histórico: complete frases para registrar compras, links, vagas e leituras, tudo em texto legível nas suas notas.",
+	"author": "Diego Paula (https://github.com/Odiiego)",
+	"license": "SEE LICENSE IN LICENSE",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/Odiiego/obsidian-itan.git"
+	},
 	"main": "main.js",
 	"type": "module",
 	"scripts": {
@@ -11,7 +17,13 @@
 		"lint": "eslint .",
 		"test": "vitest run"
 	},
-	"keywords": [],
+	"keywords": [
+		"obsidian-plugin",
+		"listas",
+		"markdown",
+		"lista-de-compras",
+		"produtividade"
+	],
 	"devDependencies": {
 		"@eslint/js": "^9.39.4",
 		"@types/node": "^22.15.17",
