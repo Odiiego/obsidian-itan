@@ -1,7 +1,6 @@
 export interface Marca {
 	linha: number;
 	qtd: number;
-	qtdTexto?: string;
 	preco: number;
 	nome: string;
 	selecionado: boolean;
@@ -11,7 +10,6 @@ export interface Produto {
 	linha: number;
 	nome: string;
 	qtd: number;
-	qtdTexto?: string;
 	selecionado: boolean;
 	marcas: Marca[];
 }

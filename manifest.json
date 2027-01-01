@@ -1,9 +1,9 @@
 {
-	"id": "vale-grana",
-	"name": "Vale Grana",
+	"id": "itan",
+	"name": "Itan",
 	"version": "0.1.0",
 	"minAppVersion": "1.7.2",
-	"description": "Uma ferramenta que facilita a gestão de listas de compras enquanto ajuda você a comparar marcas e encontrar os melhores preços.",
+	"description": "Listas que viram histórico: complete frases para registrar compras, links, vagas e leituras, tudo em texto legível nas suas notas.",
 	"author": "Diego Paula",
 	"authorUrl": "https://github.com/Odiiego",
 	"isDesktopOnly": false

@@ -85,12 +85,17 @@ export function lerPreco(texto: string): number | null {
 	return Number.isFinite(n) ? n : null;
 }
 
+// páginas de bloqueio contra robôs respondem com título próprio, não do produto
+const BLOQUEIO =
+	/^(just a moment|um momento|access denied|acesso negado|attention required|robot check|403 forbidden)/i;
+
 export function extrairMetadados(html: string): Metadados {
 	const titulo = limparTexto(
 		meta(html, 'og:title') ??
 			/<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1] ??
 			null,
 	);
+	if (titulo && BLOQUEIO.test(titulo)) return { titulo: null, preco: null };
 	const bruto =
 		meta(html, 'product:price:amount') ??
 		meta(html, 'og:price:amount') ??
