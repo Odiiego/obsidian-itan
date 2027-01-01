@@ -19,8 +19,8 @@ describe('compras', () => {
 		idaEVolta(item.frase, '0,5 Café', { qtd: '0,5', nome: 'Café' });
 	});
 	it('marca com expressão e milhar', () => {
-		idaEVolta(subitem.frase, '12*30 Pampers por R$ 1.499,90', {
-			qtd: '12*30',
+		idaEVolta(subitem.frase, '12x30 Pampers por R$ 1.499,90', {
+			qtd: '12x30',
 			nome: 'Pampers',
 			preco: 1499.9,
 		});
@@ -38,7 +38,7 @@ describe('compras', () => {
 	it('junta expressão digitada com espaços', () => {
 		expect(
 			item.frase.escrever({ qtd: '12 * 30', nome: 'Fralda' }),
-		).toBe('12*30 Fralda');
+		).toBe('12x30 Fralda');
 	});
 	it('recusa valores inválidos', () => {
 		const com = (qtd: string, nome: string, preco: number) =>

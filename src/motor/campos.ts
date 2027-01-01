@@ -9,7 +9,7 @@ export interface Link {
 /** O valor que cada tipo de campo guarda na memória. */
 export interface ValorPorTipo {
 	texto: string;
-	/** Expressão como "500", "0,5" ou "12*30"; quem calcula é avaliarQuantidade. */
+	/** Expressão como "500", "0,5" ou "12x30"; quem calcula é avaliarQuantidade. */
 	quantidade: string;
 	inteiro: number;
 	dinheiro: number;
@@ -31,7 +31,8 @@ interface Conversor<T> {
 const umaLinha = (texto: string) => texto.replace(/\s+/g, ' ').trim();
 
 const NUMERO = '\\d+(?:[.,]\\d+)?';
-const QUANTIDADE = `${NUMERO}(?:[-+*xX/]${NUMERO})?`;
+// a barra aparece quando um editor de Markdown protege o asterisco: 12\*30
+const QUANTIDADE = `${NUMERO}(?:\\\\?[-+*xX/]${NUMERO})?`;
 const QUANTIDADE_INTEIRA = new RegExp(`^${QUANTIDADE}$`);
 
 function dataExiste(ano: number, mes: number, dia: number): boolean {
@@ -58,10 +59,11 @@ export const conversores: { [T in TipoCampo]: Conversor<ValorPorTipo[T]> } = {
 	},
 	quantidade: {
 		padrao: QUANTIDADE,
-		ler: (t) => t,
+		ler: (t) => t.replace('\\', ''),
 		escrever: (v) => {
-			// sem espaços, para a expressão não se misturar com o nome
-			const t = v.replace(/\s+/g, '');
+			// sem espaços, para a conta não se misturar com o nome; e com "x",
+			// porque asterisco é itálico em Markdown
+			const t = v.replace(/[\s\\]+/g, '').replace(/[*X]/, 'x');
 			if (!QUANTIDADE_INTEIRA.test(t) || /^0+([.,]0+)?$/.test(t)) {
 				return null;
 			}

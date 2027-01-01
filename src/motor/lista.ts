@@ -1,3 +1,5 @@
+import { arredondar } from '../core/numeros';
+import { avaliarQuantidade } from '../core/quantidade';
 import type { Modelo } from '../modelos';
 import type { Campos, Frase, Valores } from './frase';
 import { linhasDePropriedades } from './propriedades';
@@ -26,6 +28,26 @@ const LINHA = /^(\s*)- (?:\[([ xX])\] )?(.*)$/;
 
 /** O texto da linha sem recuo, marcador e checkbox. */
 export const fraseDaLinha = (texto: string) => LINHA.exec(texto)?.[3] ?? texto;
+
+/** A frase para a tela: igual à da nota, com as contas já resolvidas. */
+export function fraseVisivel<C extends Campos>(
+	frase: Frase<C>,
+	{ texto, valores }: Linha & { valores: Valores<C> },
+): string {
+	const resolvidos: Record<string, unknown> = { ...valores };
+	let temConta = false;
+	for (const [nome, { tipo }] of Object.entries(frase.campos)) {
+		const valor = resolvidos[nome];
+		if (tipo !== 'quantidade' || typeof valor !== 'string') continue;
+		if (/^[\d.,]+$/.test(valor)) continue;
+		const resultado = arredondar(avaliarQuantidade(valor), 4);
+		resolvidos[nome] = String(resultado).replace('.', ',');
+		temConta = true;
+	}
+	const original = fraseDaLinha(texto);
+	if (!temConta) return original;
+	return frase.escrever(resolvidos as Valores<C>) ?? original;
+}
 
 export function largura(texto: string): number {
 	const recuo = /^\s*/.exec(texto)?.[0] ?? '';

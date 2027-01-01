@@ -10,7 +10,7 @@ import {
 	remover,
 } from './edicao';
 import { criarFrase } from './frase';
-import { lerItens } from './lista';
+import { fraseVisivel, lerItens } from './lista';
 import {
 	editarPropriedades,
 	lerPropriedades,
@@ -112,7 +112,7 @@ describe('rascunho', () => {
 	const { campos } = compras.subitem.frase;
 
 	it('volta aos mesmos valores', () => {
-		const valores = { qtd: '12*30', nome: 'Pampers', preco: 1499.9 };
+		const valores = { qtd: '12x30', nome: 'Pampers', preco: 1499.9 };
 		const rascunho = criarRascunho(campos, valores);
 		expect(rascunho.preco).toBe('1.499,90');
 		expect(lerRascunho(campos, rascunho)).toEqual({ valores });
@@ -175,6 +175,42 @@ describe('lerItens', () => {
 		expect(grupo.subitens.map((s) => s.valores.link.url)).toEqual([
 			'https://a.com',
 			'https://b.com',
+		]);
+	});
+});
+
+describe('contas na quantidade', () => {
+	const ver = (quantidade: string) => {
+		const [item] = lerItens(
+			`- [ ] 1 Fralda\n\t- [ ] ${quantidade} Pampers por R$ 90,00\n`,
+			compras,
+		);
+		const sub = pegar(item?.subitens[0]);
+		return fraseVisivel(compras.subitem.frase, sub);
+	};
+
+	it.each([
+		['12x30', '360'],
+		['12*30', '360'],
+		['12\\*30', '360'],
+		['10+2', '12'],
+		['1/3', '0,3333'],
+		['12x0,5', '6'],
+		['0,5', '0,5'],
+	])('mostra o resultado de %s', (conta, resultado) => {
+		expect(ver(conta)).toBe(`${resultado} Pampers por R$ 90,00`);
+	});
+	it('compara usando o resultado da conta', () => {
+		const [item] = lerItens(
+			'- [ ] 1 Papel\n  - [ ] 12\\*20 A por R$ 10,00\n  - [x] 12\\*30 B por R$ 10,00',
+			compras,
+		);
+		const papel = pegar(item);
+		expect(
+			papel.subitens.map((s) => compras.destacar(papel, s).detalhe),
+		).toEqual([
+			'total R$ 10,00 · R$ 0,0417 por unidade',
+			'total R$ 10,00 · R$ 0,0278 por unidade',
 		]);
 	});
 });

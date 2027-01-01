@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Camada, Destaque } from '../modelos';
 import type { Campos, Valores } from '../motor/frase';
-import { fraseDaLinha, type Linha } from '../motor/lista';
+import { fraseVisivel, type Linha } from '../motor/lista';
 import { BotaoExcluir } from './BotaoExcluir';
 import { Formulario } from './Formulario';
 import { TextoDaFrase } from './TextoDaFrase';
@@ -48,7 +48,7 @@ export function LinhaDaLista<C extends Campos>({
 		);
 	}
 
-	const frase = fraseDaLinha(linha.texto);
+	const frase = fraseVisivel(camada.frase, linha);
 	// leitores de tela não precisam ouvir o endereço inteiro
 	const nome = frase.replace(/\[([^\]]*)\]\(\S+?\)/g, '$1');
 	return (
