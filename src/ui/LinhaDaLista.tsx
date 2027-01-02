@@ -12,6 +12,8 @@ interface Props<C extends Campos> {
 	linha: Linha & { marcado: boolean; valores: Valores<C> };
 	destaque?: Destaque;
 	editando: boolean;
+	/** Só leitura: a lista já foi finalizada. */
+	travada?: boolean;
 	buscar: BuscarMetadados;
 	onMarcar: (marcado: boolean) => void;
 	onAbrirEdicao: () => void;
@@ -27,6 +29,7 @@ export function LinhaDaLista<C extends Campos>({
 	linha,
 	destaque,
 	editando,
+	travada,
 	buscar,
 	onMarcar,
 	onAbrirEdicao,
@@ -52,12 +55,13 @@ export function LinhaDaLista<C extends Campos>({
 	// leitores de tela não precisam ouvir o endereço inteiro
 	const nome = frase.replace(/\[([^\]]*)\]\(\S+?\)/g, '$1');
 	return (
-		<div className={`itan-linha ${linha.marcado ? 'is-marcado' : ''}`}>
+		<div className={`itan-linha ${camada.checkbox && linha.marcado ? 'is-marcado' : ''}`}>
 			{camada.checkbox && (
 				<input
 					type="checkbox"
 					aria-label={nome}
 					checked={linha.marcado}
+					disabled={travada}
 					onChange={(e) => onMarcar(e.target.checked)}
 				/>
 			)}
@@ -70,7 +74,7 @@ export function LinhaDaLista<C extends Campos>({
 					<span className="itan-detalhe">{destaque.detalhe}</span>
 				)}
 			</div>
-			<div className="itan-acoes">
+			{!travada && (<div className="itan-acoes">
 				<button
 					type="button"
 					className="itan-discreto"
@@ -80,7 +84,7 @@ export function LinhaDaLista<C extends Campos>({
 					editar
 				</button>
 				<BotaoExcluir nome={nome} onConfirmar={onExcluir} />
-			</div>
+			</div>)}
 			{children}
 		</div>
 	);

@@ -1,6 +1,6 @@
 import type { Camada } from '../modelos';
 import type { Campos, Frase, Valores } from './frase';
-import { largura, type Item, type Linha } from './lista';
+import { largura, sufixoDeId, type Item, type Linha } from './lista';
 
 /*
  * Todas as funções devolvem a nota nova, ou null quando a edição não pode ser
@@ -49,8 +49,10 @@ function trocarLinha(
 	return linhas.join('\n');
 }
 
+type Escrita<C extends Campos> = Pick<Camada<C>, 'frase' | 'checkbox'>;
+
 function novaLinha<C extends Campos>(
-	camada: Camada<C>,
+	camada: Escrita<C>,
 	valores: Valores<C>,
 ): string | null {
 	const frase = camada.frase.escrever(valores);
@@ -60,7 +62,7 @@ function novaLinha<C extends Campos>(
 
 export function adicionarItem<C extends Campos>(
 	conteudo: string,
-	camada: Camada<C>,
+	camada: Escrita<C>,
 	valores: Valores<C>,
 ): string | null {
 	const linha = novaLinha(camada, valores);
@@ -72,7 +74,7 @@ export function adicionarItem<C extends Campos>(
 
 export function adicionarSubitem<C extends Campos>(
 	conteudo: string,
-	camada: Camada<C>,
+	camada: Escrita<C>,
 	item: Item,
 	valores: Valores<C>,
 ): string | null {
@@ -81,7 +83,8 @@ export function adicionarSubitem<C extends Campos>(
 	const i = localizar(linhas, item);
 	if (nova === null || i === null) return null;
 	// segue o recuo que a nota já usa
-	const recuo = /^\s+/.exec(item.subitens[0]?.texto ?? '')?.[0] ?? '\t';
+	const [irma] = [...item.subitens, ...item.ligacoes, ...item.desfechos];
+	const recuo = /^\s+/.exec(irma?.texto ?? '')?.[0] ?? '\t';
 	linhas.splice(fimDoBloco(linhas, i), 0, recuo + nova);
 	return linhas.join(fimDeLinha(conteudo));
 }
@@ -97,7 +100,18 @@ export function editarLinha<C extends Campos>(
 	return trocarLinha(
 		conteudo,
 		alvo,
-		(t) => (PREFIXO.exec(t)?.[0] ?? '- ') + nova,
+		(t) => (PREFIXO.exec(t)?.[0] ?? '- ') + nova + sufixoDeId(t),
+	);
+}
+
+/** Dá à linha um "^id", se ela ainda não tem. */
+export function comId(
+	conteudo: string,
+	alvo: Linha,
+	id: string,
+): string | null {
+	return trocarLinha(conteudo, alvo, (t) =>
+		sufixoDeId(t) ? t : `${t.trimEnd()} ^${id}`,
 	);
 }
 

@@ -6,6 +6,12 @@ export interface Link {
 	url: string | null;
 }
 
+/** Um item de outra nota: "[[Livros para comprar#^duna]]". */
+export interface Referencia {
+	nota: string;
+	id: string;
+}
+
 /** O valor que cada tipo de campo guarda na memória. */
 export interface ValorPorTipo {
 	texto: string;
@@ -16,6 +22,7 @@ export interface ValorPorTipo {
 	/** ISO, "2026-12-31". Na nota aparece como "31/12/2026". */
 	data: string;
 	link: Link;
+	referencia: Referencia;
 }
 
 export type TipoCampo = keyof ValorPorTipo;
@@ -116,5 +123,16 @@ export const conversores: { [T in TipoCampo]: Conversor<ValorPorTipo[T]> } = {
 				.replace(/\)/g, '%29');
 			return endereco === '' ? null : `[${limpo}](${endereco})`;
 		},
+	},
+	referencia: {
+		padrao: '\\[\\[[^\\]|#^]+#\\^[A-Za-z0-9-]+(?:\\|[^\\]]*)?\\]\\]',
+		ler: (t) => {
+			const m = /^\[\[([^\]|#^]+)#\^([A-Za-z0-9-]+)/.exec(t);
+			return m?.[1] && m[2] ? { nota: m[1], id: m[2] } : null;
+		},
+		escrever: ({ nota, id }) =>
+			/^[^[\]|#^\n]+$/.test(nota) && /^[A-Za-z0-9-]+$/.test(id)
+				? `[[${nota}#^${id}]]`
+				: null,
 	},
 };

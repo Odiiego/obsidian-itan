@@ -5,7 +5,6 @@ import {
 	useState,
 	type SyntheticEvent,
 } from 'react';
-import { hoje } from '../core/datas';
 import type { Camada, CampoDoFormulario } from '../modelos';
 import type { Campos, Valores } from '../motor/frase';
 import {
@@ -14,6 +13,7 @@ import {
 	lerRascunho,
 	type Rascunho,
 } from '../motor/rascunho';
+import { useHoje } from './useHoje';
 import { useBuscaDeLink, type BuscarMetadados } from './useBuscaDeLink';
 
 interface Props<C extends Campos> {
@@ -41,8 +41,9 @@ export function Formulario<C extends Campos>({
 	const { campos } = camada.frase;
 	const { molde, campos: aparencia } = camada.formulario;
 	const [rascunho, setRascunho] = useState(() =>
-		criarRascunho(campos, valores ?? null),
+		criarRascunho(campos, valores ?? null, camada.iniciais),
 	);
+	const dia = useHoje();
 	const [aviso, setAviso] = useState('');
 	const [invalida, setInvalida] = useState<string | null>(null);
 	const formRef = useRef<HTMLFormElement>(null);
@@ -74,7 +75,9 @@ export function Formulario<C extends Campos>({
 	};
 
 	const focarCampo = (chave?: string) => {
-		const inputs = formRef.current?.querySelectorAll('input') ?? [];
+		const inputs = formRef.current?.querySelectorAll<
+			HTMLInputElement | HTMLSelectElement
+		>('input, select') ?? [];
 		const alvo = chave
 			? Array.from(inputs).find((i) => i.name === chave)
 			: (Array.from(inputs).find((i) => !valores && i.name === chaveUrl) ??
@@ -100,7 +103,7 @@ export function Formulario<C extends Campos>({
 	};
 
 	const gravar = () => {
-		const lido = lerRascunho(campos, rascunhoRef.current);
+		const lido = lerRascunho(campos, rascunhoRef.current, dia);
 		if ('chaveInvalida' in lido) {
 			const chave = lido.chaveInvalida;
 			const rotulo = aparencia[chave]?.rotulo ?? 'Endereço do link';
@@ -115,9 +118,9 @@ export function Formulario<C extends Campos>({
 			if (!(nome in aparencia) && valores) juntos[nome] = valores[nome];
 		}
 		const completos =
-			camada.completar?.(juntos, valores ?? null, hoje()) ?? juntos;
+			camada.completar?.(juntos, valores ?? null, dia) ?? juntos;
 		if (!onEnviar(completos) || valores) return;
-		trocarRascunho(criarRascunho(campos));
+		trocarRascunho(criarRascunho(campos, null, camada.iniciais));
 		setAviso('');
 		focarCampo();
 	};
@@ -154,7 +157,7 @@ export function Formulario<C extends Campos>({
 			aria-invalid={invalida === chave}
 			aria-describedby={idAviso}
 			placeholder={exemplo}
-			value={rascunho[chave] ?? ''}
+			value={rascunho[chave] ?? (tipo === 'date' ? dia : '')}
 			onChange={(e) => {
 				mudar(chave, e.target.value);
 				// colar traz o endereço inteiro; digitando, espera sair do campo
@@ -169,10 +172,32 @@ export function Formulario<C extends Campos>({
 		/>
 	);
 
+	const escolha = (
+		chave: string,
+		{ rotulo }: CampoDoFormulario,
+		opcoes: readonly string[],
+	) => (
+		<select
+			name={chave}
+			className="dropdown"
+			aria-label={rotulo}
+			aria-invalid={invalida === chave}
+			aria-describedby={idAviso}
+			value={rascunho[chave] ?? ''}
+			onChange={(e) => mudar(chave, e.target.value)}
+		>
+			{!rascunho[chave] && <option value="">escolha…</option>}
+			{opcoes.map((opcao) => (
+				<option key={opcao}>{opcao}</option>
+			))}
+		</select>
+	);
+
 	const lacuna = (nome: string) => {
 		const campo = campos[nome];
 		const visual = aparencia[nome];
 		if (!campo || !visual) return null;
+		if (campo.opcoes) return escolha(nome, visual, campo.opcoes);
 		if (campo.tipo === 'data') return entrada(nome, visual, 'date');
 		if (campo.tipo === 'dinheiro') {
 			return entrada(nome, visual, 'text', 'decimal');

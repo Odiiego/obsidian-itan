@@ -1,6 +1,6 @@
 import { arredondar } from '../core/numeros';
 import { avaliarQuantidade } from '../core/quantidade';
-import type { Modelo } from '../modelos';
+import type { CamposDaLigacao, CamposDoDesfecho, Modelo } from '../modelos';
 import type { Campos, Frase, Valores } from './frase';
 import { linhasDePropriedades } from './propriedades';
 
@@ -12,6 +12,8 @@ export interface Linha {
 
 export interface Subitem<S extends Campos = Campos> extends Linha {
 	marcado: boolean;
+	/** O "^id" do fim da linha, por onde outras notas apontam para ela. */
+	id: string | null;
 	valores: Valores<S>;
 }
 
@@ -20,13 +22,25 @@ export interface Item<
 	S extends Campos = Campos,
 > extends Linha {
 	marcado: boolean;
+	id: string | null;
 	valores: Valores<I>;
 	subitens: Subitem<S>[];
+	/** Linhas que encerram o item; vale a última. */
+	desfechos: Subitem<CamposDoDesfecho>[];
+	/** Linhas que apontam para itens de outras listas. */
+	ligacoes: Subitem<CamposDaLigacao>[];
 }
 
-const LINHA = /^(\s*)- (?:\[([ xX])\] )?(.*)$/;
+const LINHA =
+	/^(\s*)- (?:\[([ xX])\] )?(.*?)(?:\s+\^([A-Za-z0-9-]+))?\s*$/;
 
-/** O texto da linha sem recuo, marcador e checkbox. */
+/** O "^id" da linha, com o espaço que o separa, ou texto vazio. */
+export function sufixoDeId(texto: string): string {
+	const id = LINHA.exec(texto)?.[4];
+	return id ? ` ^${id}` : '';
+}
+
+/** O texto da linha sem recuo, marcador, checkbox e id. */
 export const fraseDaLinha = (texto: string) => LINHA.exec(texto)?.[3] ?? texto;
 
 /** A frase para a tela: igual à da nota, com as contas já resolvidas. */
@@ -62,7 +76,8 @@ function lerLinha<C extends Campos>(
 	const m = LINHA.exec(texto);
 	const valores = m ? frase.ler(m[3] ?? '') : null;
 	if (!m || !valores) return null;
-	return { linha, texto, marcado: m[2]?.toLowerCase() === 'x', valores };
+	const marcado = m[2]?.toLowerCase() === 'x';
+	return { linha, texto, marcado, id: m[4] ?? null, valores };
 }
 
 /** Linhas que não seguem o modelo são puladas e continuam intactas na nota. */
@@ -81,12 +96,27 @@ export function lerItens<I extends Campos, S extends Campos>(
 
 		if (largura(texto) === 0) {
 			const lido = lerLinha(modelo.item.frase, i, texto);
-			atual = lido ? { ...lido, subitens: [] } : null;
+			atual = lido
+				? { ...lido, subitens: [], desfechos: [], ligacoes: [] }
+				: null;
 			recuo = null;
 			if (atual) itens.push(atual);
 		} else if (atual) {
 			recuo ??= largura(texto);
 			if (largura(texto) > recuo) continue; // anotação de um sub-item
+			const ligacao =
+				modelo.ligacao && lerLinha(modelo.ligacao.frase, i, texto);
+			if (ligacao) {
+				atual.ligacoes.push(ligacao);
+				continue;
+			}
+			const desfecho =
+				modelo.encerramento &&
+				lerLinha(modelo.encerramento.frase, i, texto);
+			if (desfecho) {
+				atual.desfechos.push(desfecho);
+				continue;
+			}
 			const lido = lerLinha(modelo.subitem.frase, i, texto);
 			if (lido) atual.subitens.push(lido);
 		}

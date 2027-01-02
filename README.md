@@ -34,9 +34,11 @@ título e o preço quando a página permite, e compara já com o frete:
 
 ## Acompanhe: como estão suas metas?
 
-- **Leitura:** registre a página em que parou e o que achou do trecho.
+- **Leitura:** registre a página ou o capítulo em que parou e, no fim, o que ficou
+  da leitura. A lista separa o que você quer ler, está lendo e já terminou.
+  Para o que você quer ler, aponte onde comprar e veja o menor preço da sua cotação.
 - **Busca de emprego:** guarde cada candidatura, com o link da vaga e as etapas do
-  processo.
+  processo, e veja quais estão em andamento.
 
 ## Relembre: o que aconteceu nos últimos meses?
 
@@ -53,10 +55,11 @@ comum nas suas notas, do jeito que você escreveria à mão:
 	- [x] 500 Pilão por R$ 18,90
 	- [ ] 250 Três Corações por R$ 10,50
 
-- [ ] Livro X, 264 páginas
+- Livro X, 264 páginas
 	- Página 96 em 30/12/2026: trecho LEGAL!
+	- Terminei em 14/01/2027: quero reler um dia
 
-- [ ] Me candidatei à vaga de [Dev Front-end](https://…) em 31/12/2026
+- Me candidatei à vaga de [Dev Front-end](https://…) em 31/12/2026
 	- Entrevista em 05/01/2027: foi bem
 ```
 
@@ -66,7 +69,8 @@ Se um dia você deixar o plugin, continua podendo ler tudo.
 
 - [x] Comparação de marcas por total e por unidade
 - [x] Cotação de links com preço e frete
-- [x] Registro de leitura e de candidaturas
+- [x] Data da compra separada da data em que a lista foi criada
+- [x] Registro de leitura e de candidaturas, separados por situação
 - [x] Alternância entre a lista e o texto da nota
 - [ ] Sugestões com base no que você já comprou
 - [ ] Histórico de preços de cada produto
@@ -87,7 +91,8 @@ O que transforma uma nota em lista é a propriedade `itan`, com o valor
 itan: compras
 versao: 1
 assunto: "mercado"
-data: 2026-12-31
+criada: 2026-12-31
+finalizada: 2027-01-02
 ---
 ```
 

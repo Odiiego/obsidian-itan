@@ -12,6 +12,7 @@ import {
 import { criarFrase } from './frase';
 import { fraseVisivel, lerItens } from './lista';
 import {
+	dataDeCriacao,
 	editarPropriedades,
 	lerPropriedades,
 	modeloDaNota,
@@ -79,14 +80,14 @@ describe('propriedades', () => {
 		const nova = novaNota(compras, {
 			assunto: 'mercado',
 			local: 'Mercado: X',
-			data: '2026-12-31',
+			criada: '2026-12-31',
 		});
 		expect(lerPropriedades(nova)).toEqual({
 			itan: 'compras',
 			versao: '1',
 			assunto: 'mercado',
 			local: 'Mercado: X',
-			data: '2026-12-31',
+			criada: '2026-12-31',
 		});
 	});
 });
@@ -102,6 +103,21 @@ describe('editarPropriedades', () => {
 			local: 'Feira "do" Zé',
 		});
 		expect(nova.split('---\n')[2]).toBe(nota.split('---\n')[2]);
+	});
+	it('finaliza sem perder a criação, e reabre', () => {
+		const aberta = novaNota(compras, { criada: '2027-01-31' });
+		const pronta = pegar(
+			editarPropriedades(aberta, { finalizada: '2027-02-01' }),
+		);
+		expect(pronta).toContain('\nfinalizada: 2027-02-01\n');
+		expect(lerPropriedades(pronta).criada).toBe('2027-01-31');
+		expect(editarPropriedades(pronta, { finalizada: '' })).toBe(aberta);
+	});
+	it('notas antigas usam "data" como criação', () => {
+		expect(dataDeCriacao({ data: '2027-01-01' })).toBe('2027-01-01');
+		expect(
+			dataDeCriacao({ data: '2027-01-01', criada: '2027-01-02' }),
+		).toBe('2027-01-02');
 	});
 	it('não inventa propriedades em nota sem marcador', () => {
 		expect(editarPropriedades('- [ ] 1 Café', { local: 'X' })).toBeNull();
@@ -126,9 +142,14 @@ describe('rascunho', () => {
 	});
 	it('opcional vazio passa, opcional inválido não', () => {
 		const { campos: c } = leitura.subitem.frase;
-		const base = { pagina: '96', data: '2026-12-30' };
+		const base = { unidade: 'Página', numero: '96', data: '2026-12-30' };
 		expect(lerRascunho(c, { ...base, obs: '' })).toEqual({
-			valores: { pagina: 96, data: '2026-12-30', obs: null },
+			valores: {
+				unidade: 'Página',
+				numero: 96,
+				data: '2026-12-30',
+				obs: null,
+			},
 		});
 		const { campos: l } = links.subitem.frase;
 		expect(lerRascunho(l, { link: 'A', preco: 'x' })).toEqual({
@@ -145,9 +166,22 @@ describe('rascunho', () => {
 			lerRascunho(c, { link: 'A', 'link.url': 'javascript:alert(1)' }),
 		).toEqual({ chaveInvalida: 'link.url' });
 	});
-	it('formulário novo começa com a data de hoje', () => {
-		const { campos: c } = leitura.subitem.frase;
-		expect(criarRascunho(c, null, '2026-12-31').data).toBe('2026-12-31');
+	it('data intocada vale o dia da gravação, e não o da abertura', () => {
+		const { frase, iniciais } = leitura.subitem;
+		const aberto = {
+			...criarRascunho(frase.campos, null, iniciais),
+			numero: '96',
+		};
+		expect(lerRascunho(frase.campos, aberto, '2027-02-01')).toMatchObject({
+			valores: { data: '2027-02-01' },
+		});
+		const escolhida = { ...aberto, data: '2027-01-31' };
+		expect(
+			lerRascunho(frase.campos, escolhida, '2027-02-01'),
+		).toMatchObject({ valores: { data: '2027-01-31' } });
+		expect(
+			lerRascunho(frase.campos, { ...aberto, data: '' }, '2027-02-01'),
+		).toEqual({ chaveInvalida: 'data' });
 	});
 });
 
@@ -235,7 +269,8 @@ describe('edição', () => {
 		const livro = pegar(lerItens(texto, leitura)[0]);
 		expect(
 			adicionarSubitem(texto, leitura.subitem, livro, {
-				pagina: 40,
+				unidade: 'Página',
+				numero: 40,
 				data: '2026-12-28',
 				obs: null,
 			}),

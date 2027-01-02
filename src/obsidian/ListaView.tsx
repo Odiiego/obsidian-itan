@@ -3,10 +3,15 @@ import { createRoot, type Root } from 'react-dom/client';
 import { Tela, type Edicao } from '../ui/Tela';
 import { verComoTexto, VIEW_LISTA } from './alternar';
 import { buscarMetadados } from './metadados';
+import { criarOutrasListas } from './outrasListas';
 
 /** Mostra uma nota com modelo como lista. O Obsidian cuida de ler e salvar. */
 export class ListaView extends TextFileView {
 	private root: Root | null = null;
+	private readonly outras = criarOutrasListas(
+		this.app,
+		() => this.file?.path ?? '',
+	);
 
 	getViewType() {
 		return VIEW_LISTA;
@@ -73,6 +78,7 @@ export class ListaView extends TextFileView {
 				conteudo={this.data}
 				aplicar={this.aplicar}
 				buscar={buscarMetadados}
+				outras={this.outras}
 			/>,
 		);
 	}

@@ -3,6 +3,8 @@ import { conversores, type TipoCampo, type ValorPorTipo } from './campos';
 export interface Campo {
 	tipo: TipoCampo;
 	opcional?: true;
+	/** O texto só pode ser um destes. */
+	opcoes?: readonly string[];
 }
 
 export type Campos = Record<string, Campo>;
@@ -36,7 +38,14 @@ function separarTrechos(molde: string): Trecho[] {
 
 const escapar = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+function padraoDoCampo({ tipo, opcoes }: Campo): string {
+	return opcoes
+		? `(?:${opcoes.map(escapar).join('|')})`
+		: conversores[tipo].padrao;
+}
+
 function escreverCampo(campo: Campo, valor: unknown): string | null {
+	if (campo.opcoes && !campo.opcoes.includes(valor as string)) return null;
 	// quem garante o par tipo/valor é Valores<C>, na assinatura pública
 	const conversor = conversores[campo.tipo] as {
 		escrever(v: unknown): string | null;
@@ -71,7 +80,7 @@ export function criarFrase<const C extends Campos>(
 				}
 				ordem.push(nome);
 				saida += escapar(texto.slice(fim, m.index));
-				saida += `(${conversores[campo.tipo].padrao})`;
+				saida += `(${padraoDoCampo(campo)})`;
 				fim = m.index + m[0].length;
 			}
 			saida += escapar(texto.slice(fim));

@@ -66,7 +66,7 @@ export class NovaListaModal extends Modal {
 		}
 
 		try {
-			const dados = modelo.data === 'lista' ? { data: hoje() } : {};
+			const dados = modelo.finalizacao ? { criada: hoje() } : {};
 			await this.app.vault.create(caminho, novaNota(modelo, dados));
 			this.close();
 			await verComoLista(this.app.workspace.getLeaf('tab'), caminho);

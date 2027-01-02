@@ -25,7 +25,6 @@ function precoFinal({ valores }: Subitem<typeof link.campos>): number | null {
 export const links = {
 	id: 'links',
 	nome: 'Links',
-	data: 'subitem',
 	propriedades: ['assunto'],
 	acaoSubitem: '+ link',
 	item: {
@@ -81,6 +80,19 @@ export const links = {
 		return semPreco.length > 0
 			? `${total} (${semPreco.length} sem preço)`
 			: total;
+	},
+
+	apresentar(item, sub) {
+		const precos = (sub ? [sub] : item.subitens)
+			.map(precoFinal)
+			.filter((p) => p !== null);
+		const nome = sub?.valores.link.titulo ?? item.valores.nome;
+		if (precos.length === 0) return { nome, detalhe: 'ainda sem preço' };
+		const menor = escreverDinheiro(Math.min(...precos));
+		return {
+			nome,
+			detalhe: precos.length > 1 ? `a partir de ${menor}` : menor,
+		};
 	},
 
 	destacar(item, sub) {

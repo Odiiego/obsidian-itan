@@ -5,7 +5,16 @@ import type { Modelo } from './tipos';
 import { vagas } from './vagas';
 
 export { compras, leitura, links, vagas };
-export type { Camada, CampoDoFormulario, Destaque, Modelo } from './tipos';
+export type {
+	Apresentacao,
+	Camada,
+	CampoDoFormulario,
+	CamposDaLigacao,
+	CamposDoDesfecho,
+	Destaque,
+	Finalizacao,
+	Modelo,
+} from './tipos';
 
 export const modelos: readonly Modelo[] = [compras, links, vagas, leitura];
 

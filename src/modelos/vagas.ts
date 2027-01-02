@@ -1,4 +1,5 @@
 import { criarFrase } from '../motor/frase';
+import { criarEncerramento } from './encerramento';
 import type { Modelo } from './tipos';
 
 const vaga = criarFrase('Me candidatei à vaga de {vaga} em {data}', {
@@ -15,12 +16,11 @@ const etapa = criarFrase('{etapa} em {data}[: {obs}]', {
 export const vagas = {
 	id: 'vagas',
 	nome: 'Vagas',
-	data: 'subitem',
 	propriedades: [],
 	acaoSubitem: '+ etapa',
 	item: {
 		frase: vaga,
-		checkbox: true,
+		checkbox: false,
 		formulario: {
 			molde: 'Me candidatei à vaga de {vaga} em {data}',
 			campos: {
@@ -49,6 +49,23 @@ export const vagas = {
 			},
 		},
 	},
+
+	encerramento: criarEncerramento(
+		['Proposta', 'Recusa', 'Sem resposta', 'Desisti'],
+		'{desfecho} em {data} e anotei {obs}',
+		'observação',
+	),
+	situacoes: [
+		'Em processo',
+		'Aguardando',
+		'Proposta',
+		'Recusa',
+		'Sem resposta',
+		'Desisti',
+	],
+	situacaoDe: (item) =>
+		item.desfechos.at(-1)?.valores.desfecho ??
+		(item.subitens.length > 0 ? 'Em processo' : 'Aguardando'),
 
 	resumo: ({ length: n }) =>
 		n === 1 ? '1 candidatura' : `${n} candidaturas`,

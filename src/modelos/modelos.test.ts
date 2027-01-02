@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { Campos, Frase, Valores } from '../motor/frase';
 import { lerItens } from '../motor/lista';
-import { compras, leitura, links, modelos, vagas } from './index';
+import {
+	compras,
+	leitura,
+	links,
+	modelos,
+	vagas,
+	type Modelo,
+} from './index';
 
 function idaEVolta<C extends Campos>(
 	frase: Frase<C>,
@@ -112,21 +119,105 @@ describe('leitura', () => {
 	it('grava livro e registros com observação', () => {
 		idaEVolta(leitura.item.frase, 'Livro X, 264 páginas', {
 			nome: 'Livro X',
-			paginas: 264,
+			total: 264,
+			unidade: 'páginas',
+		});
+		idaEVolta(leitura.item.frase, 'One Piece, capítulos', {
+			nome: 'One Piece',
+			total: null,
+			unidade: 'capítulos',
+		});
+		idaEVolta(leitura.item.frase, 'Duna, parte 2, 300 páginas', {
+			nome: 'Duna, parte 2',
+			total: 300,
+			unidade: 'páginas',
 		});
 		idaEVolta(
 			leitura.subitem.frase,
 			'Página 96 em 30/12/2026: trecho LEGAL!',
-			{ pagina: 96, data: '2026-12-30', obs: 'trecho LEGAL!' },
+			{
+				unidade: 'Página',
+				numero: 96,
+				data: '2026-12-30',
+				obs: 'trecho LEGAL!',
+			},
 		);
 		idaEVolta(leitura.subitem.frase, 'Página 40 em 28/12/2026', {
-			pagina: 40,
+			unidade: 'Página',
+			numero: 40,
 			data: '2026-12-28',
 			obs: null,
 		});
 	});
 	it('não reconhece data que não existe', () => {
 		expect(leitura.subitem.frase.ler('Página 1 em 31/02/2026')).toBeNull();
+	});
+});
+
+describe('situações', () => {
+	const situacoes = (texto: string, modelo: Modelo) =>
+		lerItens(texto, modelo).map((i) => modelo.situacaoDe?.(i));
+
+	it('leitura vai de quero ler a terminei ou abandonei', () => {
+		const texto = [
+			'- A, 10 páginas',
+			'- B, capítulos',
+			'\t- Capítulo 3 em 01/01/2027',
+			'- C, 10 páginas',
+			'\t- Página 10 em 01/01/2027',
+			'\t- Terminei em 02/01/2027: lindo',
+			'- D, 10 páginas',
+			'\t- Abandonei em 02/01/2027',
+		].join('\n');
+		expect(situacoes(texto, leitura)).toEqual([
+			'Quero ler',
+			'Lendo',
+			'Terminei',
+			'Abandonei',
+		]);
+		expect(leitura.resumo(lerItens(texto, leitura))).toBe(
+			'1 leitura em andamento',
+		);
+	});
+	it('o registro segue a unidade do item, e o antigo mantém a sua', () => {
+		const [item] = lerItens(
+			'- One Piece, capítulos\n\t- Página 3 em 01/01/2027',
+			leitura,
+		);
+		const sub = item?.subitens[0];
+		if (!item || !sub) throw new Error('faltou item');
+		expect(leitura.subitemDe(item, null).iniciais).toEqual({
+			unidade: 'Capítulo',
+		});
+		expect(leitura.subitemDe(item, sub).iniciais).toEqual({
+			unidade: 'Página',
+		});
+	});
+	it('vagas vão de aguardando ao desfecho', () => {
+		const vaga = (...linhas: string[]) =>
+			['- Me candidatei à vaga de Dev em 01/01/2027', ...linhas].join(
+				'\n\t- ',
+			);
+		const texto = [
+			vaga(),
+			vaga('Entrevista em 05/01/2027'),
+			vaga('Entrevista em 05/01/2027', 'Sem resposta em 20/01/2027'),
+		].join('\n');
+		expect(situacoes(texto, vagas)).toEqual([
+			'Aguardando',
+			'Em processo',
+			'Sem resposta',
+		]);
+	});
+	it('todo desfecho tem um grupo na tela', () => {
+		for (const { encerramento, situacoes } of modelos) {
+			if (!encerramento) continue;
+			expect(situacoes).toEqual(
+				expect.arrayContaining([
+					...encerramento.frase.campos.desfecho.opcoes,
+				]),
+			);
+		}
 	});
 });
 

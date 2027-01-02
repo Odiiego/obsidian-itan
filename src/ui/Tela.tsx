@@ -1,21 +1,18 @@
 import { useMemo, useState } from 'react';
+import { dataLegivel } from '../core/datas';
 import type { Modelo } from '../modelos';
+import { adicionarItem } from '../motor/edicao';
+import { lerItens, type Item } from '../motor/lista';
 import {
-	adicionarItem,
-	adicionarSubitem,
-	editarLinha,
-	escolherSubitem,
-	marcar,
-	remover,
-} from '../motor/edicao';
-import { lerItens, type Item, type Linha, type Subitem } from '../motor/lista';
-import {
+	dataDeCriacao,
 	editarPropriedades,
 	lerPropriedades,
 	modeloDaNota,
 } from '../motor/propriedades';
+import { Finalizacao } from './Finalizacao';
 import { Formulario } from './Formulario';
-import { LinhaDaLista } from './LinhaDaLista';
+import { ItemDaLista, type Acao } from './ItemDaLista';
+import type { OutrasListas } from './outrasListas';
 import { Propriedades } from './Propriedades';
 import type { BuscarMetadados } from './useBuscaDeLink';
 
@@ -28,11 +25,12 @@ interface Props {
 	/** Grava a edição; devolve false se ela não pôde ser feita. */
 	aplicar: (edicao: Edicao) => boolean;
 	buscar: BuscarMetadados;
+	outras: OutrasListas;
 }
 
 /** Um formulário aberto por vez, preso à linha em que foi aberto. */
 interface Aberto {
-	acao: 'editar' | 'adicionar';
+	acao: Acao;
 	linha: number;
 	texto: string;
 }
@@ -49,52 +47,50 @@ export function Tela(props: Props) {
 	return <Lista key={modelo.id} modelo={modelo} {...props} />;
 }
 
+interface Grupo {
+	nome: string | null;
+	itens: Item[];
+}
+
+/** Separa por situação, sem grupos vazios; sem situações, é um grupo só. */
+function agrupar(modelo: Modelo, itens: Item[]): Grupo[] {
+	if (!modelo.situacoes) return [{ nome: null, itens }];
+	return modelo.situacoes
+		.map((nome) => ({
+			nome,
+			itens: itens.filter((i) => modelo.situacaoDe?.(i) === nome),
+		}))
+		.filter((g) => g.itens.length > 0);
+}
+
 function Lista({
 	modelo,
 	titulo,
 	conteudo,
 	aplicar,
 	buscar,
+	outras,
 }: Props & { modelo: Modelo }) {
 	const itens = useMemo(() => lerItens(conteudo, modelo), [conteudo, modelo]);
 	const dados = useMemo(() => lerPropriedades(conteudo), [conteudo]);
 	const [aberto, setAberto] = useState<Aberto | null>(null);
 
-	const estaAberto = (acao: Aberto['acao'], alvo: Linha) =>
-		aberto?.acao === acao &&
-		aberto.linha === alvo.linha &&
-		aberto.texto === alvo.texto;
-	const abrir = (acao: Aberto['acao'], { linha, texto }: Linha) =>
-		setAberto({ acao, linha, texto });
-	const fechar = () => setAberto(null);
-	const fecharSe = (gravou: boolean) => {
-		if (gravou) fechar();
-		return gravou;
-	};
-
-	const acoesDaLinha = (alvo: Linha) => ({
-		buscar,
-		editando: estaAberto('editar', alvo),
-		onAbrirEdicao: () => abrir('editar', alvo),
-		onFecharEdicao: fechar,
-		onExcluir: () => void aplicar((t) => remover(t, alvo)),
-	});
-
-	const marcarSubitem = (item: Item, sub: Subitem, marcado: boolean) =>
-		aplicar((t) =>
-			modelo.subitem.escolhaUnica
-				? escolherSubitem(t, item, marcado ? sub : null)
-				: marcar(t, sub, marcado),
-		);
+	const { finalizacao } = modelo;
+	const travada = finalizacao !== undefined && !!dados.finalizada;
+	const criada = finalizacao && dataDeCriacao(dados);
+	const resumo = modelo.resumo(itens);
 
 	return (
 		<div className="itan-tela">
 			<header className="itan-topo">
 				<h1 className="itan-titulo">{titulo}</h1>
 				<div className="itan-resumo" aria-live="polite">
-					{modelo.resumo(itens)}
+					{resumo}
 				</div>
 			</header>
+			{criada && (
+				<div className="itan-criada">Criada em {dataLegivel(criada)}</div>
+			)}
 			<Propriedades
 				modelo={modelo}
 				dados={dados}
@@ -103,120 +99,70 @@ function Lista({
 				}
 			/>
 
-			<div className="itan-novo">
-				<Formulario
-					camada={modelo.item}
-					buscar={buscar}
-					onEnviar={(valores) =>
-						aplicar((t) => adicionarItem(t, modelo.item, valores))
-					}
-				/>
-			</div>
+			{!travada && (
+				<div className="itan-novo">
+					<Formulario
+						camada={modelo.item}
+						buscar={buscar}
+						onEnviar={(valores) =>
+							aplicar((t) => adicionarItem(t, modelo.item, valores))
+						}
+					/>
+				</div>
+			)}
 
-			{itens.length === 0 && (
+			{itens.length === 0 && !travada && (
 				<div className="itan-vazio">
 					Nada por aqui ainda. Complete a frase acima para começar.
 				</div>
 			)}
 
-			<ul className="itan-lista">
-				{itens.map((item) => (
-					<li key={item.linha} className="itan-item">
-						<LinhaDaLista
-							{...acoesDaLinha(item)}
-							camada={modelo.item}
-							linha={item}
-							onMarcar={(m) =>
-								void aplicar((t) => marcar(t, item, m))
-							}
-							onSalvar={(valores) =>
-								fecharSe(
-									aplicar((t) =>
-										editarLinha(
-											t,
-											modelo.item.frase,
-											item,
-											valores,
-										),
-									),
-								)
-							}
-						>
-							<button
-								type="button"
-								className="itan-discreto"
-								aria-expanded={estaAberto('adicionar', item)}
-								onClick={() =>
-									estaAberto('adicionar', item)
-										? fechar()
-										: abrir('adicionar', item)
+			{agrupar(modelo, itens).map((grupo) => (
+				<section key={grupo.nome ?? ''}>
+					{grupo.nome && (
+						<h2 className="itan-situacao">
+							{grupo.nome} <span>{grupo.itens.length}</span>
+						</h2>
+					)}
+					<ul className="itan-lista">
+						{grupo.itens.map((item) => (
+							<ItemDaLista
+								key={item.linha}
+								modelo={modelo}
+								item={item}
+								travada={travada}
+								estaAberto={(acao, alvo) =>
+									aberto?.acao === acao &&
+									aberto.linha === alvo.linha &&
+									aberto.texto === alvo.texto
 								}
-							>
-								{estaAberto('adicionar', item)
-									? 'fechar'
-									: modelo.acaoSubitem}
-							</button>
-						</LinhaDaLista>
+								abrir={(acao, { linha, texto }) =>
+									setAberto({ acao, linha, texto })
+								}
+								fechar={() => setAberto(null)}
+								aplicar={aplicar}
+								buscar={buscar}
+								outras={outras}
+							/>
+						))}
+					</ul>
+				</section>
+			))}
 
-						{item.subitens.length > 0 && (
-							<ul className="itan-sublista">
-								{item.subitens.map((sub) => (
-									<li key={sub.linha}>
-										<LinhaDaLista
-											{...acoesDaLinha(sub)}
-											camada={modelo.subitem}
-											linha={sub}
-											destaque={modelo.destacar?.(
-												item,
-												sub,
-											)}
-											onMarcar={(m) =>
-												void marcarSubitem(item, sub, m)
-											}
-											onSalvar={(valores) =>
-												fecharSe(
-													aplicar((t) =>
-														editarLinha(
-															t,
-															modelo.subitem
-																.frase,
-															sub,
-															valores,
-														),
-													),
-												)
-											}
-										/>
-									</li>
-								))}
-							</ul>
-						)}
-
-						{estaAberto('adicionar', item) && (
-							<div className="itan-sublista">
-								<Formulario
-									camada={modelo.subitem}
-									focar
-									buscar={buscar}
-									onCancelar={fechar}
-									onEnviar={(valores) =>
-										fecharSe(
-											aplicar((t) =>
-												adicionarSubitem(
-													t,
-													modelo.subitem,
-													item,
-													valores,
-												),
-											),
-										)
-									}
-								/>
-							</div>
-						)}
-					</li>
-				))}
-			</ul>
+			{finalizacao && (itens.length > 0 || travada) && (
+				<Finalizacao
+					textos={finalizacao}
+					finalizada={dados.finalizada}
+					resumo={resumo}
+					onMudar={(finalizada) => {
+						const gravou = aplicar((t) =>
+							editarPropriedades(t, { finalizada }),
+						);
+						if (gravou) setAberto(null);
+						return gravou;
+					}}
+				/>
+			)}
 		</div>
 	);
 }

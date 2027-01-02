@@ -28,11 +28,15 @@ function paraTexto(tipo: TipoCampo, valor: unknown): string {
 		: String(valor);
 }
 
-/** Formulário novo (só com a data de hoje) ou preenchido para edição. */
+/**
+ * Formulário novo ou preenchido para edição. A data de um formulário novo fica
+ * de fora até a pessoa mexer nela: assim vale o dia de hoje na hora de gravar,
+ * mesmo que a nota esteja aberta desde ontem.
+ */
 export function criarRascunho<C extends Campos>(
 	campos: C,
 	valores: Valores<C> | null = null,
-	dia = hoje(),
+	iniciais: Rascunho = {},
 ): Rascunho {
 	const rascunho: Rascunho = {};
 	for (const [nome, { tipo }] of Object.entries(campos)) {
@@ -41,10 +45,10 @@ export function criarRascunho<C extends Campos>(
 			const link = valor as Link | undefined;
 			rascunho[nome] = link?.titulo ?? '';
 			rascunho[chaveDoEndereco(nome)] = link?.url ?? '';
-		} else if (tipo === 'data' && !valores) {
-			rascunho[nome] = dia;
-		} else {
+		} else if (valores) {
 			rascunho[nome] = paraTexto(tipo, valor);
+		} else if (tipo !== 'data') {
+			rascunho[nome] = iniciais[nome] ?? '';
 		}
 	}
 	return rascunho;
@@ -68,10 +72,12 @@ function lerCampo(tipo: TipoCampo, texto: string): unknown {
 export function lerRascunho<C extends Campos>(
 	campos: C,
 	rascunho: Rascunho,
+	dia = hoje(),
 ): Leitura<C> {
 	const valores: Record<string, unknown> = {};
 	for (const [nome, { tipo, opcional }] of Object.entries(campos)) {
-		const texto = (rascunho[nome] ?? '').trim();
+		const padrao = tipo === 'data' ? dia : '';
+		const texto = (rascunho[nome] ?? padrao).trim();
 
 		if (tipo === 'link') {
 			const chave = chaveDoEndereco(nome);

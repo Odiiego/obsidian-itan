@@ -46,8 +46,12 @@ const porUnidade = new Intl.NumberFormat('pt-BR', {
 export const compras = {
 	id: 'compras',
 	nome: 'Compras',
-	data: 'lista',
-	propriedades: ['assunto', 'local', 'data'],
+	propriedades: ['assunto', 'local'],
+	finalizacao: {
+		acao: 'Finalizar compra',
+		pergunta: 'Comprei em',
+		feita: 'Comprada em',
+	},
 	acaoSubitem: '+ marca',
 	item: {
 		frase: produto,

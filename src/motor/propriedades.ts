@@ -38,19 +38,28 @@ export function linhasDePropriedades(conteudo: string): number {
 	return bloco ? bloco.trimEnd().split('\n').length : 0;
 }
 
-export type PropriedadeEditavel = 'assunto' | 'local' | 'data';
-/** A data vai em ISO, "2026-12-31". */
-export type DadosDaNota = Partial<Record<PropriedadeEditavel, string>>;
+/** O que a pessoa edita no topo da lista. */
+export type PropriedadeEditavel = 'assunto' | 'local';
+type PropriedadeDeData = 'criada' | 'finalizada';
+type Propriedade = PropriedadeEditavel | PropriedadeDeData;
+/** As datas vão em ISO, "2026-12-31". */
+export type DadosDaNota = Partial<Record<Propriedade, string>>;
+
+/** As primeiras notas guardavam a criação em "data". */
+export const dataDeCriacao = (dados: Record<string, string>) =>
+	dados.criada ?? dados.data;
+
+const DATAS: readonly Propriedade[] = ['criada', 'finalizada'];
 
 // JSON entre aspas também é YAML válido e protege ":" e "#"
-const escreverPropriedade = (chave: PropriedadeEditavel, valor: string) =>
-	`${chave}: ${chave === 'data' ? valor : JSON.stringify(valor)}`;
+const escreverPropriedade = (chave: Propriedade, valor: string) =>
+	`${chave}: ${DATAS.includes(chave) ? valor : JSON.stringify(valor)}`;
 
-const EDITAVEIS: readonly PropriedadeEditavel[] = ['assunto', 'local', 'data'];
+const PROPRIEDADES: readonly Propriedade[] = ['assunto', 'local', ...DATAS];
 
 export function novaNota(modelo: Modelo, dados: DadosDaNota = {}): string {
 	const linhas = [`${MARCADOR}: ${modelo.id}`, `versao: ${VERSAO_FORMATO}`];
-	for (const chave of EDITAVEIS) {
+	for (const chave of PROPRIEDADES) {
 		const valor = dados[chave]?.trim();
 		if (valor) linhas.push(escreverPropriedade(chave, valor));
 	}
@@ -68,7 +77,7 @@ export function editarPropriedades(
 	const cr = linhas[0]?.endsWith('\r') ? '\r' : '';
 	const bloco = linhas.slice(0, total - 1);
 
-	for (const chave of EDITAVEIS) {
+	for (const chave of PROPRIEDADES) {
 		const valor = dados[chave]?.trim();
 		if (valor === undefined) continue;
 		const i = bloco.findIndex((l) => l.startsWith(`${chave}:`));
